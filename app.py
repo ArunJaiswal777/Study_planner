@@ -302,6 +302,7 @@ def streak_history():
 def set_goal():
     user_id = session["user_id"]
     user_subjects = Subject.query.filter_by(user_id=user_id).all()
+    existing_goal = StudyGoal.query.filter_by(user_id=user_id).first()
 
     if request.method == "POST":
         date_value = request.form.get("exam_date")
@@ -309,19 +310,18 @@ def set_goal():
             exam_date = datetime.strptime(date_value, "%Y-%m-%d").date()
         except (TypeError, ValueError):
             flash("Invalid date.", "error")
-            return render_template("set_goal.html", subjects=user_subjects)
+            return render_template("set_goal.html", subjects=user_subjects, existing_goal=existing_goal)
 
         if not user_subjects:
             flash("Add at least one subject before setting a goal.", "error")
-            return render_template("set_goal.html", subjects=user_subjects)
+            return render_template("set_goal.html", subjects=user_subjects, existing_goal=existing_goal)
 
         total_minutes, daily_mins = calculate_study_goal(user_subjects, exam_date)
 
-        existing = StudyGoal.query.filter_by(user_id=user_id).first()
-        if existing:
-            existing.exam_date = exam_date
-            existing.total_required_minutes = total_minutes
-            existing.recommended_daily_minutes = daily_mins
+        if existing_goal:
+            existing_goal.exam_date = exam_date
+            existing_goal.total_required_minutes = total_minutes
+            existing_goal.recommended_daily_minutes = daily_mins
         else:
             new_goal = StudyGoal(
                 user_id=user_id,
@@ -335,7 +335,7 @@ def set_goal():
         flash("AI study goal updated ✅", "success")
         return redirect(url_for("dashboard"))
 
-    return render_template("set_goal.html", subjects=user_subjects)
+    return render_template("set_goal.html", subjects=user_subjects, existing_goal=existing_goal)
 
 
 # -------------------------------------------------
