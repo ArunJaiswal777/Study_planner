@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Goal - AI Study Planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='saas-theme.css') }}">
+  <style>
+    /* Shared Dashboard Layout */
+    .layout-container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-light);
+      padding: var(--sp-6) var(--sp-4);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: var(--sp-8);
+      max-width: 1400px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      padding: var(--sp-3) var(--sp-4);
+      color: var(--text-muted);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--sp-1);
+      font-weight: 500;
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      background-color: #f1f5f9;
+      color: var(--primary-color);
+    }
+
+    .nav-icon {
+      margin-right: var(--sp-3);
+      font-size: 1.1rem;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--sp-6);
+    }
+
+    .goal-summary-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-6);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="layout-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div style="padding: 0 var(--sp-2) var(--sp-8);">
+        <h2 class="logo-text" style="font-size: 1.25rem;">AI Study Planner</h2>
+      </div>
+
+      <nav class="flex-col flex gap-2">
+        <a href="{{ url_for('dashboard') }}" class="nav-item">
+          <span class="nav-icon">📊</span> Dashboard
+        </a>
+        <a href="{{ url_for('subject_page') }}" class="nav-item">
+          <span class="nav-icon">📚</span> Subjects
+        </a>
+        <a href="{{ url_for('session_page') }}" class="nav-item">
+          <span class="nav-icon">⏱️</span> Study Sessions
+        </a>
+        <a href="{{ url_for('summary') }}" class="nav-item">
+          <span class="nav-icon">📈</span> Analytics
+        </a>
+        <a href="{{ url_for('timetable') }}" class="nav-item">
+          <span class="nav-icon">📅</span> Timetable
+        </a>
+        <a href="{{ url_for('streak_history') }}" class="nav-item">
+          <span class="nav-icon">🔥</span> Streak History
+        </a>
+        <a href="{{ url_for('set_goal') }}" class="nav-item active">
+          <span class="nav-icon">🎯</span> Exam Goal
+        </a>
+        <a href="{{ url_for('assistant') }}" class="nav-item">
+          <span class="nav-icon">✨</span> AI Assistant
+        </a>
+      </nav>
+
+      <div style="margin-top: auto; padding-top: var(--sp-4); border-top: 1px solid var(--border-light);">
+        <div class="flex items-center gap-2" style="padding: 0 var(--sp-2);">
+          <div style="width: 32px; height: 32px; background: var(--primary-gradient); border-radius: 50%;"></div>
+          <div>
+            <div class="text-sm font-bold">{{ session['user'] }}</div>
+            <div class="text-xs text-muted">Student</div>
+          </div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="nav-item" style="margin-top: var(--sp-4); color: #ef4444;">
+          <span class="nav-icon">🚪</span> Logout
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }}" style="padding: 1rem; border-radius: var(--radius-md); margin-bottom: var(--sp-6); background: {% if category == 'error' or category == 'danger' %}#fee2e2; color: #991b1b; border: 1px solid #fca5a5;{% else %}#dcfce7; color: #166534; border: 1px solid #86efac;{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <header class="section-header">
+        <div>
+          <h1 style="font-size: 1.8rem; font-weight: 700;">Exam Goal 🎯</h1>
+          <p class="text-muted">Target your exam date and let AI calculate your daily study roadmap.</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+      </header>
+
+      <!-- Content Grid -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--sp-6); align-items: start;">
+        
+        <!-- Form Card -->
+        <div class="card glass-card">
+          <h3 class="font-bold" style="margin-bottom: var(--sp-2);">Set Your Exam Target</h3>
+          <p class="text-muted text-sm" style="margin-bottom: var(--sp-6);">Target a completion date to get automated study recommendations.</p>
+
+          <form method="POST" action="{{ url_for('set_goal') }}">
+            <div class="form-group">
+              <label for="exam_date" class="form-label">When is your exam?</label>
+              <input type="date" id="exam_date" name="exam_date" class="form-input" value="{{ existing_goal.exam_date if existing_goal else '' }}" required>
+            </div>
+
+            <div style="margin-top: 1.5rem;">
+              <button type="submit" class="btn btn-primary btn-full">Compute Study Plan</button>
+            </div>
+          </form>
+
+          <div style="display: flex; gap: var(--sp-4); margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--border-light); justify-content: center;">
+            <a href="{{ url_for('timetable') }}" class="text-sm font-medium text-muted hover:text-primary">📅 View Timetable</a>
+            <span class="text-muted">•</span>
+            <a href="{{ url_for('streak_history') }}" class="text-sm font-medium text-muted hover:text-primary">🔥 Streak History</a>
+          </div>
+        </div>
+
+        <!-- AI Prediction Card -->
+        <div class="card glass-card">
+          <h3 class="font-bold" style="margin-bottom: var(--sp-2);">Your AI Prediction</h3>
+          <p class="text-muted text-sm" style="margin-bottom: var(--sp-6);">Calculated requirements based on your registered subjects.</p>
+
+          {% if existing_goal %}
+          <div class="flex flex-col gap-4">
+            <div style="background: #f8fafc; padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div class="text-xs text-muted uppercase font-bold">Target Date</div>
+                <div class="font-bold" style="font-size: 1.15rem; margin-top: 2px;">{{ existing_goal.exam_date }}</div>
+              </div>
+              <span style="font-size: 1.8rem;">🎯</span>
+            </div>
+
+            <div style="background: #fefce8; border: 1px solid #fef08a; padding: 1.25rem; border-radius: var(--radius-lg);">
+              <div class="text-xs text-muted uppercase font-bold" style="color: #854d0e;">Required Total Study Time</div>
+              <div style="font-size: 2rem; font-weight: 800; color: #854d0e; margin: 0.25rem 0;">
+                {{ existing_goal.total_required_minutes }} <span style="font-size: 1rem; font-weight: 500;">mins</span>
+              </div>
+              <div class="text-xs" style="color: #a16207;">Total for all registered subjects</div>
+            </div>
+
+            <div style="background: #eff6ff; border: 1px solid #dbeafe; padding: 1.25rem; border-radius: var(--radius-lg);">
+              <div class="text-xs text-muted uppercase font-bold" style="color: #1e40af;">Daily Recommendation</div>
+              <div style="font-size: 2rem; font-weight: 800; color: #1e40af; margin: 0.25rem 0;">
+                {{ existing_goal.recommended_daily_minutes }} <span style="font-size: 1rem; font-weight: 500;">mins/day</span>
+              </div>
+              <div class="text-xs" style="color: #1d4ed8;">To finish by test day</div>
+            </div>
+          </div>
+          {% else %}
+          <div class="text-center text-muted" style="padding: 2.5rem 1rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🎯</div>
+            <p class="font-medium">No exam goal set yet.</p>
+            <p class="text-xs" style="margin-top: 0.5rem;">Pick your exam date on the left to calculate your AI recommendation.</p>
+          </div>
+          {% endif %}
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+</body>
+
+</html>
