@@ -1,0 +1,2 @@
+backend/app/templates/** linguist-vendored
+backend/app/static/** linguist-vendored
